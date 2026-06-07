@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examen de Práctica - 30 Preguntas</title>
+    <style>
+        :root {
+            --primary: #8E44AD; 
+            --primary-hover: #732D91;
+            --secondary: #F1C40F; 
+            --bg: #F9F9FB;
+            --card-bg: #FFFFFF;
+            --text: #2C3E50;
+            --correct: #27AE60;
+            --correct-bg: #EAFDF1;
+            --incorrect: #E74C3C;
+            --incorrect-bg: #FDEDEC;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+            max-width: 750px;
+            width: 100%;
+            padding: 35px;
+            text-align: center;
+        }
+
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        h1 { color: var(--primary); margin-bottom: 10px; font-size: 2.2rem;}
+        .subtitle { color: #7F8C8D; font-size: 1.2rem; margin-bottom: 30px; }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            font-size: 1.15rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        .btn:hover { background-color: var(--primary-hover); transform: translateY(-2px); }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 2px solid #EEE;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-weight: bold;
+            color: #95A5A6;
+            font-size: 1.1rem;
+        }
+
+        .question-text {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 25px;
+            text-align: left;
+            line-height: 1.5;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .option-btn {
+            background-color: #F8F9FA;
+            border: 2px solid #DFE6E9;
+            border-radius: 8px;
+            padding: 16px;
+            font-size: 1.15rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: var(--text);
+        }
+        .option-btn:hover:not(:disabled) { background-color: #F1F2F6; border-color: #B2BEC3; }
+        .option-btn.correct { background-color: var(--correct-bg); border-color: var(--correct); color: var(--correct); font-weight: bold; }
+        .option-btn.incorrect { background-color: var(--incorrect-bg); border-color: var(--incorrect); color: var(--incorrect); font-weight: bold; }
+        .option-btn:disabled { cursor: default; }
+
+        .feedback-box {
+            margin-top: 25px;
+            padding: 18px;
+            border-radius: 8px;
+            text-align: left;
+            font-size: 1.1rem;
+            display: none;
+            line-height: 1.6;
+        }
+        .feedback-box.correct { background-color: var(--correct-bg); border-left: 6px solid var(--correct); color: #1E8449; }
+        .feedback-box.incorrect { background-color: var(--incorrect-bg); border-left: 6px solid var(--incorrect); color: #C0392B; }
+
+        .next-container { margin-top: 25px; text-align: right; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div id="welcome-screen" class="screen active">
+            <h1>Súper Repaso de Matemáticas</h1>
+            <div class="subtitle">30 ejercicios para dominar el examen</div>
+            <p style="font-size: 1.15rem; margin-bottom: 30px; line-height: 1.6;">Lee atentamente cada instrucción. Si hay operaciones con fracciones, busca el mínimo común múltiplo con calma. ¡Mucho éxito!</p>
+            <button class="btn" onclick="startExam()">Iniciar Prueba</button>
+        </div>
+
+        <div id="exam-screen" class="screen">
+            <div class="header">
+                <span id="progress-text">Pregunta 1 de 30</span>
+                <span>Aciertos: <span id="score-display">0</span></span>
+            </div>
+            
+            <div class="question-text" id="question-text"></div>
+            <div class="options-grid" id="options-grid"></div>
+            <div class="feedback-box" id="feedback-box"></div>
+            
+            <div class="next-container" id="next-container">
+                <button class="btn" id="next-btn" onclick="nextQuestion()">Siguiente</button>
+            </div>
+        </div>
+
+        <div id="result-screen" class="screen">
+            <h1 style="font-size: 3rem; margin-bottom: 15px;">Prueba Completada</h1>
+            <div style="font-size: 4.5rem; font-weight: bold; color: var(--primary); margin: 20px 0;" id="final-score"></div>
+            <p id="motivational-message" style="font-size: 1.3rem; margin-bottom: 35px; color: #34495E;"></p>
+            <button class="btn" onclick="location.reload()">Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // --- FRACCIONES ---
+            { q: "Suma 1/2 + 1/4. Usa el mínimo común múltiplo (mcm).", options: ["2/6", "3/4", "3/8", "1/6"], answer: 1, feedback: "El mcm de 2 y 4 es 4. Convierte 1/2 a 2/4. Suma 2/4 + 1/4 = 3/4." },
+            { q: "Calcula el resultado de 1/3 + 1/6.", options: ["2/9", "1/2", "3/18", "4/6"], answer: 1, feedback: "El mcm de 3 y 6 es 6. Convierte 1/3 a 2/6. Suma 2/6 + 1/6 = 3/6. Al simplificar (sacar mitad a ambos), obtienes 1/2." },
+            { q: "Resuelve la suma: 2/5 + 3/10.", options: ["5/15", "5/10", "7/10", "1/2"], answer: 2, feedback: "El mcm de 5 y 10 es 10. Convierte 2/5 a 4/10. Suma 4/10 + 3/10 = 7/10." },
+            { q: "Selecciona el primer paso para sumar 1/4 + 2/3.", options: ["Sumar los números de arriba directo.", "Encontrar un denominador común (mcm) para el 4 y el 3.", "Multiplicar 1 por 2.", "Sumar 4 + 3."], answer: 1, feedback: "Siempre encuentra primero el mínimo común múltiplo (mcm) de los denominadores antes de sumar." },
+            { q: "Calcula 1/2 + 1/5. (Pista: el mcm es 10).", options: ["2/7", "7/10", "3/10", "2/10"], answer: 1, feedback: "Convierte 1/2 a 5/10 y 1/5 a 2/10. Suma 5/10 + 2/10 = 7/10." },
+            { q: "Suma 3/8 + 1/4.", options: ["4/12", "5/8", "7/8", "4/8"], answer: 1, feedback: "El mcm es 8. Convierte 1/4 a 2/8. Suma 3/8 + 2/8 = 5/8." },
+            { q: "Resuelve 1/5 + 1/10.", options: ["2/15", "3/10", "2/10", "4/10"], answer: 1, feedback: "El mcm es 10. Convierte 1/5 a 2/10. Suma 2/10 + 1/10 = 3/10." },
+            { q: "Calcula la suma de 1/2 + 3/8.", options: ["4/10", "7/8", "4/8", "5/8"], answer: 1, feedback: "El mcm de 2 y 8 es 8. Convierte 1/2 a 4/8. Suma 4/8 + 3/8 = 7/8." },
+            { q: "Halla el resultado de 3/4 + 1/8.", options: ["4/12", "7/8", "5/8", "6/8"], answer: 1, feedback: "El mcm es 8. Convierte 3/4 a 6/8. Suma 6/8 + 1/8 = 7/8." },
+            { q: "Suma 2/3 + 1/6.", options: ["3/9", "5/6", "4/6", "3/6"], answer: 1, feedback: "El mcm de 3 y 6 es 6. Convierte 2/3 a 4/6. Suma 4/6 + 1/6 = 5/6." },
+
+            // --- EL CÍRCULO ---
+            { q: "Observa un círculo con un diámetro de 14 cm. Calcula la medida de su radio.", options: ["28 cm", "7 cm", "3.14 cm", "14 cm"], answer: 1, feedback: "El radio es exactamente la mitad del diámetro. La mitad de 14 es 7." },
+            { q: "Un círculo tiene un radio de 8 cm. Determina su diámetro.", options: ["4 cm", "16 cm", "24 cm", "8 cm"], answer: 1, feedback: "El diámetro es el doble del radio. Multiplica 8 por 2 para obtener 16." },
+            { q: "Selecciona la fórmula correcta para calcular el PERÍMETRO (circunferencia) de un círculo.", options: ["Pi × radio al cuadrado", "Pi × diámetro", "Lado + Lado", "Base × altura"], answer: 1, feedback: "El perímetro es el contorno. Usa la fórmula Pi × diámetro (π × d)." },
+            { q: "Identifica la fórmula para calcular el ÁREA de un círculo.", options: ["Pi × radio × radio (π × r²)", "Pi × diámetro", "Base × altura ÷ 2", "Suma de los lados"], answer: 0, feedback: "El área usa el radio. La fórmula es Pi multiplicado por el radio al cuadrado (π × r²)." },
+            { q: "Calcula el perímetro de un círculo con diámetro de 10 m (Usa Pi = 3.14).", options: ["31.4 m", "314 m", "62.8 m", "15.7 m"], answer: 0, feedback: "Multiplica 3.14 por el diámetro (10). Solo recorre el punto decimal un lugar a la derecha: 31.4." },
+            { q: "Calcula el área de un círculo con un radio de 2 cm (Usa Pi = 3.14).", options: ["6.28 cm²", "12.56 cm²", "3.14 cm²", "25.12 cm²"], answer: 1, feedback: "Multiplica Pi × r × r. Primero 2 × 2 = 4. Luego multiplica 3.14 × 4 = 12.56." },
+            { q: "Determina el perímetro de un círculo cuyo RADIO es de 5 cm.", options: ["15.7 cm", "31.4 cm", "78.5 cm", "10 cm"], answer: 1, feedback: "Si el radio es 5, el diámetro es 10. Multiplica Pi (3.14) por el diámetro (10) y obtienes 31.4." },
+            { q: "Un plato circular tiene un radio de 10 cm. Calcula su área (Usa Pi = 3.14).", options: ["314 cm²", "31.4 cm²", "62.8 cm²", "628 cm²"], answer: 0, feedback: "Multiplica r × r (10 × 10 = 100). Luego multiplica 3.14 × 100. Recorre el punto dos lugares: 314." },
+
+            // --- DECIMALES ---
+            { q: "Compara las cantidades y selecciona la opción correcta: 4.8 ___ 4.80", options: ["<", ">", "=", "No se pueden comparar"], answer: 2, feedback: "Son iguales. Agregar un cero a la derecha en los decimales no cambia su valor (8 décimos es lo mismo que 80 centésimos)." },
+            { q: "Compara los números y elige el símbolo: 12.05 ___ 12.50", options: ["<", ">", "="], answer: 0, feedback: "Observa los décimos: el 0 de 12.05 es menor que el 5 de 12.50. Por lo tanto, 12.05 es menor (<)." },
+            { q: "Compara las cantidades: 0.999 ___ 1.001", options: [">", "<", "="], answer: 1, feedback: "Observa los enteros primero. 0 enteros es menor que 1 entero. Así que 0.999 < 1.001." },
+            { q: "Compara estos pesos de mosquitos: 5.345 ___ 5.354", options: ["<", ">", "="], answer: 0, feedback: "Revisa de izquierda a derecha. El 5 y el 3 son iguales, pero en los centésimos, 4 es menor que 5. Por lo tanto, 5.345 < 5.354." },
+            { q: "Identifica el número decimal ubicado exactamente a la mitad entre 0.04 y 0.05.", options: ["0.041", "0.045", "0.055", "0.049"], answer: 1, feedback: "Imagina un cero extra al final (0.040 y 0.050). La mitad entre 40 y 50 es 45, así que es 0.045." },
+            { q: "Selecciona el número decimal que está entre 1.1 y 1.2.", options: ["1.05", "1.15", "1.25", "1.115"], answer: 1, feedback: "Conviértelos mentalmente a 1.10 y 1.20. El 1.15 se encuentra entre ellos." },
+
+            // --- ÁREAS Y PERÍMETROS GENERALES ---
+            { q: "Selecciona la fórmula correcta para calcular el área de un TRIÁNGULO.", options: ["Base × altura", "Lado × Lado", "(Base × altura) ÷ 2", "Lado × 3"], answer: 2, feedback: "Recuerda que un triángulo siempre es la mitad de un rectángulo o romboide, por eso se divide entre 2." },
+            { q: "Calcula el área de un rectángulo con base de 6 m y altura de 5 m.", options: ["11 m²", "22 m²", "15 m²", "30 m²"], answer: 3, feedback: "Multiplica la base por la altura: 6 × 5 = 30." },
+            { q: "Calcula el perímetro de un cuadrado que mide 9 cm de lado.", options: ["36 cm", "81 cm", "18 cm", "45 cm"], answer: 0, feedback: "Suma los cuatro lados (o multiplica el lado por 4). 9 × 4 = 36." },
+            { q: "Identifica la fórmula para calcular el área de un TRAPECIO.", options: ["Base × altura", "(Base mayor + base menor) × altura ÷ 2", "Diagonal × diagonal ÷ 2", "Lado × Lado"], answer: 1, feedback: "Suma las bases, multiplica por la altura y divide entre dos." },
+            { q: "Calcula el perímetro de un hexágono regular que mide 6 cm por lado.", options: ["12 cm", "36 cm", "24 cm", "42 cm"], answer: 1, feedback: "El hexágono tiene 6 lados. Multiplica la longitud del lado por 6 (6 × 6 = 36)." },
+            { q: "Un rectángulo mide 10 m de largo y 4 m de ancho. Calcula su perímetro.", options: ["14 m", "40 m", "28 m", "20 m"], answer: 2, feedback: "Suma los cuatro lados: 10 + 10 + 4 + 4 = 28." }
+        ];
+
+        let currentQ = 0;
+        let score = 0;
+        let answered = false;
+
+        function startExam() {
+            document.getElementById('welcome-screen').classList.remove('active');
+            document.getElementById('exam-screen').classList.add('active');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            answered = false;
+            const q = questions[currentQ];
+            
+            document.getElementById('progress-text').innerText = `Pregunta ${currentQ + 1} de ${questions.length}`;
+            document.getElementById('score-display').innerText = score;
+            document.getElementById('question-text').innerHTML = q.q;
+            
+            const grid = document.getElementById('options-grid');
+            grid.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerHTML = opt;
+                btn.onclick = () => checkAnswer(index, btn);
+                grid.appendChild(btn);
+            });
+
+            document.getElementById('feedback-box').style.display = 'none';
+            document.getElementById('next-container').style.display = 'none';
+        }
+
+        function checkAnswer(selectedIndex, btn) {
+            if (answered) return;
+            answered = true;
+            
+            const q = questions[currentQ];
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            allBtns.forEach(b => b.disabled = true);
+            
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.style.display = 'block';
+
+            if (selectedIndex === q.answer) {
+                btn.classList.add('correct');
+                score++;
+                document.getElementById('score-display').innerText = score;
+                feedbackBox.className = 'feedback-box correct';
+                feedbackBox.innerHTML = `<strong>¡Muy bien!</strong><br><br>${q.feedback}`;
+            } else {
+                btn.classList.add('incorrect');
+                allBtns[q.answer].classList.add('correct');
+                feedbackBox.className = 'feedback-box incorrect';
+                feedbackBox.innerHTML = `<strong>Revisa el paso a paso:</strong><br><br>${q.feedback}`;
+            }
+
+            document.getElementById('next-container').style.display = 'block';
+            
+            if (currentQ === questions.length - 1) {
+                document.getElementById('next-btn').innerText = 'Ver Calificación Final';
+            }
+        }
+
+        function nextQuestion() {
+            currentQ++;
+            if (currentQ < questions.length) {
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            document.getElementById('exam-screen').classList.remove('active');
+            document.getElementById('result-screen').classList.add('active');
+            
+            document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+            
+            const msg = document.getElementById('motivational-message');
+            if (score === questions.length) {
+                msg.innerText = "¡Calificación perfecta! Tienes un dominio absoluto de todos los temas.";
+            } else if (score >= 25) {
+                msg.innerText = "¡Excelente trabajo! Entiendes muy bien los conceptos, sigue así.";
+            } else {
+                msg.innerText = "¡El repaso siempre ayuda! Vuelve a intentar las preguntas en las que dudaste prestando atención a los pasos.";
+            }
+        }
+    </script>
+</body>
+</html>
